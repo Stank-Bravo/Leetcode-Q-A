@@ -1,0 +1,173 @@
+2076. Process Restricted Friend Requests (Hard)
+
+
+You are given an integer n indicating the number of people in a network. Each person is labeled from 0 to n - 1.
+
+You are also given a 0-indexed 2D integer array restrictions, where restrictions[i] = [xi, yi] means that person xi and person yi cannot become friends, either directly or indirectly through other people.
+
+Initially, no one is friends with each other. You are given a list of friend requests as a 0-indexed 2D integer array requests, where requests[j] = [uj, vj] is a friend request between person uj and person vj.
+
+A friend request is successful if uj and vj can be friends. Each friend request is processed in the given order (i.e., requests[j] occurs before requests[j + 1]), and upon a successful request, uj and vj become direct friends for all future friend requests.
+
+Return a boolean array result, where each result[j] is true if the jth friend request is successful or false if it is not.
+
+Note: If uj and vj are already direct friends, the request is still successful.
+
+ 
+
+Example 1:
+
+Input: n = 3, restrictions = [[0,1]], requests = [[0,2],[2,1]]
+Output: [true,false]
+Explanation:
+Request 0: Person 0 and person 2 can be friends, so they become direct friends. 
+Request 1: Person 2 and person 1 cannot be friends since person 0 and person 1 would be indirect friends (1--2--0).
+
+Example 2:
+
+Input: n = 3, restrictions = [[0,1]], requests = [[1,2],[0,2]]
+Output: [true,false]
+Explanation:
+Request 0: Person 1 and person 2 can be friends, so they become direct friends.
+Request 1: Person 0 and person 2 cannot be friends since person 0 and person 1 would be indirect friends (0--2--1).
+
+Example 3:
+
+Input: n = 5, restrictions = [[0,1],[1,2],[2,3]], requests = [[0,4],[1,2],[3,1],[3,4]]
+Output: [true,false,true,false]
+Explanation:
+Request 0: Person 0 and person 4 can be friends, so they become direct friends.
+Request 1: Person 1 and person 2 cannot be friends since they are directly restricted.
+Request 2: Person 3 and person 1 can be friends, so they become direct friends.
+Request 3: Person 3 and person 4 cannot be friends since person 0 and person 1 would be indirect friends (0--4--3--1).
+
+ 
+
+Constraints:
+
+    2 <= n <= 1000
+    0 <= restrictions.length <= 1000
+    restrictions[i].length == 2
+    0 <= xi, yi <= n - 1
+    xi != yi
+    1 <= requests.length <= 1000
+    requests[j].length == 2
+    0 <= uj, vj <= n - 1
+    uj != vj
+
+
+Approach: Disjoint Set Union (DSU)
+We use DSU (Union-Find) to maintain groups of people who are already friends, directly or indirectly.
+
+For each request (u, v):
+1. Find the current group representatives of u and v.
+2. If they are already in the same group, the request succeeds.
+3. Otherwise, check every restriction (x, y):
+   - Find the representatives of x and y.
+   - If they match the two groups being merged, the request must be rejected.
+4. If no restriction is violated, merge the two groups.
+Since n, restrictions, and requests are each at most 1000, checking all restrictions for every request is efficient enough.
+Java solution
+class Solution {
+    public boolean[] friendRequests(int n, int[][] restrictions, int[][] requests) {
+        DSU dsu = new DSU(n);
+
+        boolean[] result = new boolean[requests.length];
+
+        for (int i = 0; i < requests.length; i++) {
+            int u = requests[i][0];
+            int v = requests[i][1];
+
+            int rootU = dsu.find(u);
+            int rootV = dsu.find(v);
+
+            // Already in the same friend group
+            if (rootU == rootV) {
+                result[i] = true;
+                continue;
+            }
+
+            boolean allowed = true;
+
+            // Check whether merging these groups violates a restriction
+            for (int[] restriction : restrictions) {
+                int x = dsu.find(restriction[0]);
+                int y = dsu.find(restriction[1]);
+
+                if ((x == rootU && y == rootV) ||
+                    (x == rootV && y == rootU)) {
+                    allowed = false;
+                    break;
+                }
+            }
+
+            if (allowed) {
+                dsu.union(rootU, rootV);
+                result[i] = true;
+            } else {
+                result[i] = false;
+            }
+        }
+
+        return result;
+    }
+
+    class DSU {
+        int[] parent;
+        int[] size;
+
+        DSU(int n) {
+            parent = new int[n];
+            size = new int[n];
+
+            for (int i = 0; i < n; i++) {
+                parent[i] = i;
+                size[i] = 1;
+            }
+        }
+
+        int find(int x) {
+            if (parent[x] != x) {
+                parent[x] = find(parent[x]);
+            }
+            return parent[x];
+        }
+
+        void union(int a, int b) {
+            a = find(a);
+            b = find(b);
+
+            if (a == b) {
+                return;
+            }
+
+            // Union by size
+            if (size[a] < size[b]) {
+                int temp = a;
+                a = b;
+                b = temp;
+            }
+
+            parent[b] = a;
+            size[a] += size[b];
+        }
+    }
+}
+
+
+
+Dry run
+n = 3, restrictions = [[0,1]], requests = [[0,2],[2,1]]
+Request	Check	Result
+[0,2]	No restriction violated	true
+[2,1]	Merging would connect restricted people 0 and 1	false
+
+Output:
+[true, false]
+
+
+
+Complexity
+Let R be the number of restrictions and Q the number of requests.
+- Time: \(O(Q \cdot R \cdot \alpha(n))\), approximately \(O(QR)\)
+- Space: \(O(n)\) for DSU arrays, excluding the result array.
