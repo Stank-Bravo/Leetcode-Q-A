@@ -1,0 +1,164 @@
+1202. Smallest String With Swaps (Medium)
+
+
+You are given a string s, and an array of pairs of indices in the string pairs where pairs[i] = [a, b] indicates 2 indices(0-indexed) of the string.
+
+You can swap the characters at any pair of indices in the given pairs any number of times.
+
+Return the lexicographically smallest string that s can be changed to after using the swaps.
+
+ 
+
+Example 1:
+
+Input: s = "dcab", pairs = [[0,3],[1,2]]
+Output: "bacd"
+Explaination: 
+Swap s[0] and s[3], s = "bcad"
+Swap s[1] and s[2], s = "bacd"
+
+Example 2:
+
+Input: s = "dcab", pairs = [[0,3],[1,2],[0,2]]
+Output: "abcd"
+Explaination: 
+Swap s[0] and s[3], s = "bcad"
+Swap s[0] and s[2], s = "acbd"
+Swap s[1] and s[2], s = "abcd"
+
+Example 3:
+
+Input: s = "cba", pairs = [[0,1],[1,2]]
+Output: "abc"
+Explaination: 
+Swap s[0] and s[1], s = "bca"
+Swap s[1] and s[2], s = "bac"
+Swap s[0] and s[1], s = "abc"
+
+ 
+
+Constraints:
+
+    1 <= s.length <= 10^5
+    0 <= pairs.length <= 10^5
+    0 <= pairs[i][0], pairs[i][1] < s.length
+    s only contains lower case English letters.
+
+
+
+Approach: Disjoint Set Union (DSU) + Sorting
+The key observation is that if two indices are connected through swap pairs, their characters can be rearranged freely within that connected component.
+
+For each connected component:
+1. Collect all indices belonging to it.
+2. Collect the characters at those indices.
+3. Sort the indices in ascending order.
+4. Sort the characters in ascending order.
+5. Assign the smallest character to the smallest index.
+We use DSU to find connected components efficiently.
+Java solution
+import java.util.*;
+
+class Solution {
+    public String smallestStringWithSwaps(String s, List<List<Integer>> pairs) {
+        int n = s.length();
+
+        DSU dsu = new DSU(n);
+
+        // Connect indices that can be swapped
+        for (List<Integer> pair : pairs) {
+            dsu.union(pair.get(0), pair.get(1));
+        }
+
+        // Group indices by their connected component
+        Map<Integer, List<Integer>> groups = new HashMap<>();
+
+        for (int i = 0; i < n; i++) {
+            int root = dsu.find(i);
+
+            groups.computeIfAbsent(root, k -> new ArrayList<>()).add(i);
+        }
+
+        char[] result = s.toCharArray();
+
+        // Rearrange characters within each component
+        for (List<Integer> indices : groups.values()) {
+            List<Character> chars = new ArrayList<>();
+
+            for (int index : indices) {
+                chars.add(s.charAt(index));
+            }
+
+            Collections.sort(chars);
+
+            for (int i = 0; i < indices.size(); i++) {
+                result[indices.get(i)] = chars.get(i);
+            }
+        }
+
+        return new String(result);
+    }
+
+    class DSU {
+        int[] parent;
+        int[] size;
+
+        DSU(int n) {
+            parent = new int[n];
+            size = new int[n];
+
+            for (int i = 0; i < n; i++) {
+                parent[i] = i;
+                size[i] = 1;
+            }
+        }
+
+        int find(int x) {
+            if (parent[x] != x) {
+                parent[x] = find(parent[x]);
+            }
+            return parent[x];
+        }
+
+        void union(int a, int b) {
+            int rootA = find(a);
+            int rootB = find(b);
+
+            if (rootA == rootB) {
+                return;
+            }
+
+            if (size[rootA] < size[rootB]) {
+                int temp = rootA;
+                rootA = rootB;
+                rootB = temp;
+            }
+
+            parent[rootB] = rootA;
+            size[rootA] += size[rootB];
+        }
+    }
+}
+
+
+Dry run
+Input:
+s = "dcab"
+pairs = [[0,3],[1,2]]
+
+
+Connected components:
+- Component 1: indices [0,3], characters ['d','b']
+- Component 2: indices [1,2], characters ['c','a']
+Sort characters and assign them to sorted indices:
+- [0,3] → ['b','d']
+- [1,2] → ['a','c']
+Result:
+"bacd"
+
+
+Complexity
+Let n be the string length and m be the number of pairs.
+- Time: \(O(n + m\alpha(n) + n\log n)\)
+- Space: \(O(n)\)
+The sorting is bounded by \(O(n\log n)\), and DSU operations are nearly constant time.
