@@ -1,0 +1,131 @@
+3983. Subsequence After One Replacement (Medium)
+
+
+
+You are given two strings s and t consisting of lowercase English letters.
+
+You may choose at most one index in s and replace the character at that index with any lowercase English letter.
+
+Return true if it is possible to make s a subsequence of t; otherwise, return false.
+
+ 
+
+Example 1:
+
+Input: s = "cat", t = "chat"
+
+Output: true
+
+Explanation:
+
+    Replace s[1] from 'a' to 'h'. The resulting string is "cht".
+    "cht" is a subsequence of "chat" because we can match 'c', 'h', and 't' in order.
+
+Example 2:
+
+Input: s = "plane", t = "apple"
+
+Output: false
+
+Explanation:
+
+    The characters 'p', 'l', and 'e' can be matched in t, but the remaining characters cannot be matched while preserving the required order.
+    Even after replacing any one character in s, it is impossible to make s a subsequence of t.
+
+ 
+
+Constraints:
+
+    1 <= s.length, t.length <= 10^5
+    s and t consist only of lowercase English letters.
+
+
+
+
+Correct approach: Prefix + Suffix matching
+
+We can solve this in \(O(n+m)\) time using two passes.
+
+1. Prefix pass: Match s from left to right in t, without replacement. Store how many characters can be matched.
+2. Suffix pass: Match s from right to left in t, without replacement. Store how many characters can be matched.
+3. We can replace character at index i if:
+   - All characters before i can be matched using the prefix.
+   - All characters after i can be matched using the suffix.
+   - There is at least one position in t between these matches where the replaced character can fit.
+
+Since the replacement can be any lowercase letter, it can match any character at that position.
+
+
+
+
+Correct Java solution
+
+class Solution {
+    public boolean canMakeSubsequence(String s, String t) {
+        int n = s.length();
+        int m = t.length();
+
+        // prefix[i] = number of characters matched from s
+        // using the first i characters of t
+        int[] prefix = new int[m + 1];
+
+        int i = 0;
+
+        for (int j = 0; j < m; j++) {
+            if (i < n && s.charAt(i) == t.charAt(j)) {
+                i++;
+            }
+            prefix[j + 1] = i;
+        }
+
+        // Already a subsequence
+        if (i == n) {
+            return true;
+        }
+
+        // suffix[j] = number of characters matched from
+        // the end of s using t[j...m-1]
+        int[] suffix = new int[m + 1];
+
+        i = n - 1;
+
+        for (int j = m - 1; j >= 0; j--) {
+            if (i >= 0 && s.charAt(i) == t.charAt(j)) {
+                i--;
+            }
+            suffix[j] = n - 1 - i;
+        }
+
+        // Try replacing every character in s
+        for (int j = 0; j < m; j++) {
+            if (prefix[j] + suffix[j + 1] >= n - 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+
+
+Test your failing case
+
+Input:
+s = "ws"
+t = "xwxt"
+- Match w with t[1].
+- Replace s[1] = 's' with 't'.
+- Match it with t[3].
+
+Resulting subsequence: "wt".
+
+Output: true
+
+
+Complexity
+- Time: \(O(n+m)\)
+
+- Space: \(O(m)\)
+
+The important correction is that we try every possible replacement position instead of committing to the first mismatch.
