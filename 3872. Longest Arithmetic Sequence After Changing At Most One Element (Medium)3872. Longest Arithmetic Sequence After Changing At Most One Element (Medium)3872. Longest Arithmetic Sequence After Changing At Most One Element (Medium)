@@ -1,0 +1,357 @@
+3872. Longest Arithmetic Sequence After Changing At Most One Element (Medium)
+
+
+
+
+You are given an integer array nums.
+
+A subarray is arithmetic if the difference between consecutive elements in the subarray is constant.
+
+You can replace at most one element in nums with any integer. Then, you select an arithmetic subarray from nums.
+
+Return an integer denoting the maximum length of the arithmetic subarray you can select.
+
+ 
+
+Example 1:
+
+Input: nums = [9,7,5,10,1]
+
+Output: 5
+
+Explanation:
+
+    Replace nums[3] = 10 with 3. The array becomes [9, 7, 5, 3, 1].
+    Select the subarray [9, 7, 5, 3, 1], which is arithmetic because consecutive elements have a common difference of -2.
+
+Example 2:
+
+Input: nums = [1,2,6,7]
+
+Output: 3
+
+Explanation:
+
+    Replace nums[0] = 1 with -2. The array becomes [-2, 2, 6, 7].
+    Select the subarray [-2, 2, 6, 7], which is arithmetic because consecutive elements have a common difference of 4.
+
+ 
+
+Constraints:
+
+    4 <= nums.length <= 105
+    1 <= nums[i] <= 105
+
+3872. Longest Arithmetic Sequence After Changing At Most One Element
+Medium
+Topics
+premium lock iconCompanies
+Hint
+
+You are given an integer array nums.
+
+A subarray is arithmetic if the difference between consecutive elements in the subarray is constant.
+
+You can replace at most one element in nums with any integer. Then, you select an arithmetic subarray from nums.
+
+Return an integer denoting the maximum length of the arithmetic subarray you can select.
+
+ 
+
+Example 1:
+
+Input: nums = [9,7,5,10,1]
+
+Output: 5
+
+Explanation:
+
+    Replace nums[3] = 10 with 3. The array becomes [9, 7, 5, 3, 1].
+    Select the subarray [9, 7, 5, 3, 1], which is arithmetic because consecutive elements have a common difference of -2.
+
+Example 2:
+
+Input: nums = [1,2,6,7]
+
+Output: 3
+
+Explanation:
+
+    Replace nums[0] = 1 with -2. The array becomes [-2, 2, 6, 7].
+    Select the subarray [-2, 2, 6, 7], which is arithmetic because consecutive elements have a common difference of 4.
+
+ 
+
+Constraints:
+
+    4 <= nums.length <= 10^5
+    1 <= nums[i] <= 10^5
+
+
+
+
+
+Answer:
+
+
+class Solution {
+    public int longestArithmetic(int[] nums) {
+        int n = nums.length, m = n + 1;
+        double[] d = new double[m];
+        d[0] = d[n] = Double.NaN;  // sentinels
+        for (int j = 1; j < n; j++)
+            d[j] = nums[j] - nums[j - 1];
+
+        int[] left = new int[m], right = new int[m];
+        Arrays.fill(left, 1);
+        Arrays.fill(right, 1);
+        for (int j = 1; j < m; j++)
+            if (d[j] == d[j - 1])
+                left[j] = left[j - 1] + 1;
+        for (int j = m - 2; j >= 0; j--)
+            if (d[j] == d[j + 1])
+                right[j] = right[j + 1] + 1;
+
+        int ans = Arrays.stream(left).max().getAsInt() + 1;  // a run and one free difference
+        for (int j = 1; j < m - 2; j++) {
+            double s = d[j] + d[j + 1];  // j replaced: both difs become s / 2
+            int l = 2 * d[j - 1] == s ? left[j - 1] : 0;
+            int r = 2 * d[j + 2] == s ? right[j + 2] : 0;
+            ans = Math.max(ans, l + 2 + r);
+        }
+
+        return Math.min(ans, n - 1) + 1;
+    }
+}
+
+
+
+
+
+Approach: Difference Array + Prefix and Suffix DP
+Instead of directly working with the elements of nums, we transform the problem into working with the differences between consecutive elements.
+
+An array is arithmetic if and only if all its consecutive differences are equal.
+
+For example:
+nums = [9, 7, 5, 10, 1]
+
+Differences = [-2, -2, 5, -9]
+
+
+If we replace nums[3] = 10 with 3:
+nums = [9, 7, 5, 3, 1]
+
+Differences = [-2, -2, -2, -2]
+
+
+Now all differences are equal, so the entire array becomes arithmetic.
+1. Construct the Difference Array
+We create an array d of size n + 1.
+\[
+d[j] = nums[j] - nums[j-1]
+\]
+
+for indices from 1 to n-1.
+
+We use two sentinel values:
+d[0] = Double.NaN;
+d[n] = Double.NaN;
+
+
+These sentinels help handle boundary cases without adding separate conditions.
+
+Why double?
+
+We use NaN to represent an invalid difference at the boundaries. Since NaN == NaN is always false, the sentinels never accidentally match.
+
+For our example:
+nums = [9, 7, 5, 10, 1]
+
+d = [NaN, -2, -2, 5, -9, NaN]
+
+
+2. Calculate the Left and Right Arrays
+We maintain two DP arrays:
+- left[j]: Length of the consecutive equal-difference run ending at index j.
+- right[j]: Length of the consecutive equal-difference run starting at index j.
+Both arrays are initialized with 1, because every individual difference can form a run of length one.
+
+Left DP:
+for (int j = 1; j < m; j++)
+    if (d[j] == d[j - 1])
+        left[j] = left[j - 1] + 1;
+
+
+If the current difference equals the previous difference, extend the existing run.
+
+Right DP:
+for (int j = m - 2; j >= 0; j--)
+    if (d[j] == d[j + 1])
+        right[j] = right[j + 1] + 1;
+
+
+Similarly, we calculate consecutive equal differences from right to left.
+
+For our example:
+d     = [NaN, -2, -2, 5, -9, NaN]
+
+left  = [  1,  1,  2, 1,  1,  1]
+right = [  1,  2,  1, 1,  1,  1]
+
+
+3. Find the Maximum Without Replacement
+int ans = Arrays.stream(left).max().getAsInt() + 1;
+
+
+The longest run of equal differences determines the longest arithmetic subarray.
+
+We add 1 because an arithmetic subarray containing k differences has k + 1 elements.
+
+We also allow one replacement, so the initial answer accounts for extending a valid difference run by one free difference.
+4. Handle Replacement in the Middle
+This is the most important part of the solution.
+
+Suppose we replace nums[j].
+
+The two differences affected by this replacement are:
+\[
+d[j] = nums[j] - nums[j-1]
+\]
+
+\[
+d[j+1] = nums[j+1] - nums[j]
+\]
+
+After replacement, these two differences must become equal.
+
+Let their common value be x.
+
+Since their sum does not change:
+\[
+x+x=d[j]+d[j+1]
+\]
+
+Therefore:
+\[
+\boxed{x=\frac{d[j]+d[j+1]}{2}}
+\]
+
+This explains the following line:
+double s = d[j] + d[j + 1];
+
+
+We use s instead of dividing by two to avoid unnecessary division.
+
+Connecting the left side:
+
+The differences before d[j] must already equal the new common difference.
+\[
+2d[j-1]=s
+\]
+
+int l = 2 * d[j - 1] == s ? left[j - 1] : 0;
+
+
+If this condition is true, we can extend the arithmetic sequence on the left.
+
+Connecting the right side:
+
+Similarly, the differences after d[j+1] must equal the new common difference.
+\[
+2d[j+2]=s
+\]
+
+int r = 2 * d[j + 2] == s ? right[j + 2] : 0;
+
+
+If true, we can extend the sequence on the right.
+
+Finally:
+ans = Math.max(ans, l + 2 + r);
+
+
+Why 2?
+
+Because replacing nums[j] allows us to connect the two affected differences, which correspond to three elements: nums[j-1], the replaced nums[j], and nums[j+1].
+
+The left and right runs are then added to these two affected differences.
+5. Final Answer
+return Math.min(ans, n - 1) + 1;
+
+
+The maximum possible answer cannot exceed n.
+
+This expression converts the maximum difference-run length into the corresponding number of elements, while ensuring the result does not exceed the array length.
+Dry Run
+Input:
+nums = [9, 7, 5, 10, 1]
+
+
+Difference array:
+d = [NaN, -2, -2, 5, -9, NaN]
+
+
+Consider replacing nums[3] = 10.
+
+The affected differences are:
+d[3] = 5
+d[4] = -9
+
+
+Their sum:
+\[
+s=5+(-9)=-4
+\]
+
+New common difference:
+\[
+x=\frac{-4}{2}=-2
+\]
+
+Check the left:
+\[
+2d[2]=2(-2)=-4=s
+\]
+
+So l = left[2] = 2.
+
+Check the right:
+\[
+2d[5]=2(NaN)=NaN
+\]
+
+This does not match, so r = 0.
+
+The candidate length is:
+\[
+l+2+r=2+2+0=4
+\]
+
+This represents four differences, or five elements.
+Final Output: 5
+Complexity Analysis
+Let n be the length of nums.
+Operation	Time Complexity
+Construct difference array	\(O(n)\)
+Calculate left array	\(O(n)\)
+Calculate right array	\(O(n)\)
+Find maximum initial answer	\(O(n)\)
+Check replacement positions	\(O(n)\)
+Overall Time Complexity:
+
+
+{O(n)}
+
+
+
+Space Complexity:
+
+We use three additional arrays:
+- Difference array d: \(O(n)\)
+- Left DP array: \(O(n)\)
+- Right DP array: \(O(n)\)
+
+{O(n)}
+
+
