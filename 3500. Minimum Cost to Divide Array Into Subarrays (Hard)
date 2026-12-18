@@ -1,0 +1,337 @@
+3500. Minimum Cost to Divide Array Into Subarrays (Hard)
+
+
+
+
+You are given two integer arrays, nums and cost, of the same size, and an integer k.
+
+You can divide nums into subarrays. The cost of the ith subarray consisting of elements nums[l..r] is:
+
+    (nums[0] + nums[1] + ... + nums[r] + k * i) * (cost[l] + cost[l + 1] + ... + cost[r]).
+
+Note that i represents the order of the subarray: 1 for the first subarray, 2 for the second, and so on.
+
+Return the minimum total cost possible from any valid division.
+
+ 
+
+Example 1:
+
+Input: nums = [3,1,4], cost = [4,6,6], k = 1
+
+Output: 110
+
+Explanation:
+The minimum total cost possible can be achieved by dividing nums into subarrays [3, 1] and [4].
+
+    The cost of the first subarray [3,1] is (3 + 1 + 1 * 1) * (4 + 6) = 50.
+    The cost of the second subarray [4] is (3 + 1 + 4 + 1 * 2) * 6 = 60.
+
+Example 2:
+
+Input: nums = [4,8,5,1,14,2,2,12,1], cost = [7,2,8,4,2,2,1,1,2], k = 7
+
+Output: 985
+
+Explanation:
+The minimum total cost possible can be achieved by dividing nums into subarrays [4, 8, 5, 1], [14, 2, 2], and [12, 1].
+
+    The cost of the first subarray [4, 8, 5, 1] is (4 + 8 + 5 + 1 + 7 * 1) * (7 + 2 + 8 + 4) = 525.
+    The cost of the second subarray [14, 2, 2] is (4 + 8 + 5 + 1 + 14 + 2 + 2 + 7 * 2) * (2 + 2 + 1) = 250.
+    The cost of the third subarray [12, 1] is (4 + 8 + 5 + 1 + 14 + 2 + 2 + 12 + 1 + 7 * 3) * (1 + 2) = 210.
+
+ 
+
+Constraints:
+
+    1 <= nums.length <= 1000
+    cost.length == nums.length
+    1 <= nums[i], cost[i] <= 1000
+    1 <= k <= 1000
+
+
+
+Approach: Dynamic Programming + Convex Hull Trick (CHT)
+This problem looks like a normal partition DP problem, but a direct DP transition takes \(O(n^2)\) for each number of subarrays, resulting in \(O(n^3)\) overall.
+
+We can optimize it to \(O(n^2)\) using the Convex Hull Trick.
+
+Let's understand the transformation step by step.
+1. Build Prefix Sum Arrays
+We create two prefix sum arrays:
+- sumNums[i]: Sum of nums[0...i-1].
+- sumCost[i]: Sum of cost[0...i-1].
+This allows us to calculate any subarray sum in \(O(1)\).
+
+For a subarray from index l to r:
+\[
+\text{SumNums}=sumNums[r+1]
+\]
+
+\[
+\text{SumCost}=sumCost[r+1]-sumCost[l]
+\]
+
+Notice that the first part of the subarray cost uses the sum of nums from the beginning of the array, not just the current subarray.
+2. Define the DP State
+Let:
+\[
+dp[i][r]
+\]
+
+represent the minimum cost of dividing the first r elements into exactly i subarrays.
+
+Suppose the last subarray starts at index l and ends at r-1 (using prefix-length indexing).
+
+The previous l elements must already be divided into i-1 subarrays.
+
+Therefore:
+\[
+dp[i][r] =
+\min_{l=i-1}^{r-1}
+\left[
+dp[i-1][l]
++
+(sumNums[r]+ki)(sumCost[r]-sumCost[l])
+\right]
+\]
+
+Our final answer is:
+\[
+\min_{1\leq i\leq n} dp[i][n]
+\]
+
+The problem is that evaluating every possible l would take \(O(n^3)\).
+3. Transform the DP Using Algebra
+Expand the transition:
+\[
+dp[i][r] =
+\min_l
+\left[
+dp[i-1][l]
++
+(sumNums[r]+ki)sumCost[r]
+-
+(sumNums[r]+ki)sumCost[l]
+\right]
+\]
+
+Rearrange:
+\[
+dp[i][r] =
+(sumNums[r]+ki)sumCost[r]
++
+\min_l
+\left[
+dp[i-1][l]
+-
+(sumNums[r]+ki)sumCost[l]
+\right]
+\]
+
+Now define:
+\[
+x=sumNums[r]+ki
+\]
+
+Each possible previous partition l gives us a line:
+\[
+y=mx+b
+\]
+
+where:
+\[
+m=-sumCost[l]
+\]
+
+\[
+b=dp[i-1][l]
+\]
+
+So our transition becomes:
+\[
+\boxed{dp[i][r]=x\cdot sumCost[r]+\min_l(mx+b)}
+\]
+
+This is exactly a minimum Convex Hull Trick problem.
+4. Why Convex Hull Trick Works Here
+There are two important observations:
+1. Since every cost[i] is positive, sumCost is strictly increasing. Therefore, our line slopes -sumCost[l] are inserted in decreasing order.
+2. Since every nums[i] is positive, sumNums[r] + ki increases as r increases. Therefore, query values are also increasing.
+This allows us to use a deque-based Convex Hull Trick.
+- Insert lines in decreasing slope order.
+- Query in increasing x order.
+- Remove lines that can never produce the minimum answer.
+This makes each DP row run in \(O(n)\) time instead of \(O(n^2)\).
+Java Solution
+import java.util.*;
+import java.math.BigInteger;
+
+class Solution {
+
+    class Line {
+        long m, b;
+
+        Line(long m, long b) {
+            this.m = m;
+            this.b = b;
+        }
+
+        long getValue(long x) {
+            return m * x + b;
+        }
+    }
+
+    // Checks whether the middle line is unnecessary
+    private boolean isObsolete(Line a, Line b, Line c) {
+        BigInteger left = BigInteger.valueOf(b.b - a.b)
+                .multiply(BigInteger.valueOf(b.m - c.m));
+
+        BigInteger right = BigInteger.valueOf(c.b - b.b)
+                .multiply(BigInteger.valueOf(a.m - b.m));
+
+        return left.compareTo(right) >= 0;
+    }
+
+    private void addLine(Deque<Line> hull, Line line) {
+        while (hull.size() >= 2) {
+            Line last = hull.removeLast();
+            Line secondLast = hull.peekLast();
+
+            if (isObsolete(secondLast, last, line)) {
+                continue;
+            }
+
+            hull.addLast(last);
+            break;
+        }
+
+        hull.addLast(line);
+    }
+
+    private long query(Deque<Line> hull, long x) {
+        while (hull.size() >= 2 &&
+               hull.peekFirst().getValue(x) >=
+               hull.toArray(new Line[0])[1].getValue(x)) {
+            hull.removeFirst();
+        }
+
+        return hull.peekFirst().getValue(x);
+    }
+
+    public long minimumCost(int[] nums, int[] cost, int k) {
+        int n = nums.length;
+
+        long[] sumNums = new long[n + 1];
+        long[] sumCost = new long[n + 1];
+
+        for (int i = 0; i < n; i++) {
+            sumNums[i + 1] = sumNums[i] + nums[i];
+            sumCost[i + 1] = sumCost[i] + cost[i];
+        }
+
+        long INF = Long.MAX_VALUE / 4;
+
+        // prev[r] = minimum cost for r elements
+        // divided into exactly i-1 subarrays
+        long[] prev = new long[n + 1];
+        Arrays.fill(prev, INF);
+        prev[0] = 0;
+
+        long answer = INF;
+
+        for (int i = 1; i <= n; i++) {
+            long[] curr = new long[n + 1];
+            Arrays.fill(curr, INF);
+
+            Deque<Line> hull = new ArrayDeque<>();
+
+            for (int r = i; r <= n; r++) {
+
+                // Add the possible previous partition
+                int l = r - 1;
+
+                if (prev[l] != INF) {
+                    addLine(
+                        hull,
+                        new Line(-sumCost[l], prev[l])
+                    );
+                }
+
+                // x = prefix sum of nums + k * subarray number
+                long x = sumNums[r] + (long) k * i;
+
+                // Minimum value of all available lines
+                long best = query(hull, x);
+
+                curr[r] = x * sumCost[r] + best;
+            }
+
+            answer = Math.min(answer, curr[n]);
+            prev = curr;
+        }
+
+        return answer;
+    }
+}
+
+
+Dry Run
+Example 1:
+nums = [3, 1, 4]
+cost = [4, 6, 6]
+k = 1
+
+
+Prefix sums:
+sumNums = [0, 3, 4, 8]
+sumCost = [0, 4, 10, 16]
+
+
+The optimal partition is:
+[3, 1] | [4]
+
+
+First subarray:
+- Cumulative nums sum = 4
+- Number of subarray = 1
+- Cost sum = 10
+\[
+(4+1\times1)\times10=50
+\]
+
+Second subarray:
+- Cumulative nums sum = 8
+- Number of subarray = 2
+- Cost sum = 6
+\[
+(8+1\times2)\times6=60
+\]
+
+Total:
+\[
+50+60=\boxed{110}
+\]
+
+Output: 110
+Complexity Analysis
+Let n be the length of the arrays.
+Operation	Complexity
+Build prefix sums	\(O(n)\)
+Process all DP rows	\(O(n^2)\)
+Insert and remove lines	\(O(n^2)\) total
+Query minimum lines	\(O(n^2)\) total
+- Time Complexity: \(O(n^2)\). Each line is inserted and removed at most once per DP row. The BigInteger comparisons in line removal have constant-size operands under these constraints.
+- Space Complexity: \(O(n)\). We maintain two DP arrays, prefix sum arrays, and a deque of lines.
+Key Concepts to Remember
+1. Prefix sums: Quickly calculate subarray sums.
+2. Partition DP: Divide the array into exactly i subarrays.
+3. Algebraic transformation: Convert the DP transition into a linear expression.
+4. Convex Hull Trick: Optimize repeated minimum queries over lines.
+5. Monotonicity: Positive array values ensure decreasing slopes and increasing query values.
+The main trick: Whenever a DP transition contains an expression like
+\[
+\min_j(A_j+B_jx)
+\]
+
+look for a way to represent each previous state as a line and optimize the minimum queries using Convex Hull Trick.
