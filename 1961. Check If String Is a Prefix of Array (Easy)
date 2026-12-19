@@ -1,0 +1,103 @@
+1961. Check If String Is a Prefix of Array (Easy)
+
+
+ 
+
+Given a string s and an array of strings words, determine whether s is a prefix string of words.
+
+A string s is a prefix string of words if s can be made by concatenating the first k strings in words for some positive k no larger than words.length.
+
+Return true if s is a prefix string of words, or false otherwise.
+
+ 
+
+Example 1:
+
+Input: s = "iloveleetcode", words = ["i","love","leetcode","apples"]
+Output: true
+Explanation:
+s can be made by concatenating "i", "love", and "leetcode" together.
+
+Example 2:
+
+Input: s = "iloveleetcode", words = ["apples","i","love","leetcode"]
+Output: false
+Explanation:
+It is impossible to make s using a prefix of arr.
+
+ 
+
+Constraints:
+
+    1 <= words.length <= 100
+    1 <= words[i].length <= 20
+    1 <= s.length <= 1000
+    words[i] and s consist of only lowercase English letters.
+
+
+
+
+Approach: String Concatenation
+We need to check whether s can be formed by concatenating the first k words from the words array.
+
+We can solve this using a simple loop:
+1. Create an empty StringBuilder.
+2. Iterate through the words array from the beginning.
+3. Append each word to the StringBuilder.
+4. After appending each word, compare the constructed string with s.
+   - If both strings are equal, return true.
+   - If the constructed string becomes longer than s, return false.
+5. If the loop finishes without finding a match, return false.
+
+
+
+Java Solution
+
+class Solution {
+    public boolean isPrefixString(String s, String[] words) {
+        StringBuilder sb = new StringBuilder();
+
+        for (String word : words) {
+            sb.append(word);
+
+            if (sb.length() > s.length()) {
+                return false;
+            }
+
+            if (sb.toString().equals(s)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+
+
+Dry Run
+Input:
+s = "iloveleetcode"
+
+words = ["i", "love", "leetcode", "apples"]
+
+
+Iteration	Word	Concatenated String	Match?
+1	i	i	No
+2	love	ilove	No
+3	leetcode	iloveleetcode	Yes
+Since the concatenated string matches s, we return true.
+Output: true
+
+
+
+Complexity Analysis
+
+Let:
+- n = number of words.
+- m = length of string s.
+- Time Complexity: \(O(m+n)\) in terms of total character processing, because we append characters and stop once the constructed string reaches or exceeds the target length. String comparison and conversion can add copying overhead, but the total remains \(O(m)\) for this implementation.
+- Space Complexity: \(O(m)\) for the StringBuilder.
+
+Key Point
+A prefix string must be formed using consecutive words starting from words[0]. We cannot skip words or change their order.
