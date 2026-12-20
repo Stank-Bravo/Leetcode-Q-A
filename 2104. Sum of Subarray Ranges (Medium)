@@ -1,0 +1,195 @@
+2104. Sum of Subarray Ranges (Medium)
+
+
+
+
+You are given an integer array nums. The range of a subarray of nums is the difference between the largest and smallest element in the subarray.
+
+Return the sum of all subarray ranges of nums.
+
+A subarray is a contiguous non-empty sequence of elements within an array.
+
+ 
+
+Example 1:
+
+Input: nums = [1,2,3]
+Output: 4
+Explanation: The 6 subarrays of nums are the following:
+[1], range = largest - smallest = 1 - 1 = 0 
+[2], range = 2 - 2 = 0
+[3], range = 3 - 3 = 0
+[1,2], range = 2 - 1 = 1
+[2,3], range = 3 - 2 = 1
+[1,2,3], range = 3 - 1 = 2
+So the sum of all ranges is 0 + 0 + 0 + 1 + 1 + 2 = 4.
+
+Example 2:
+
+Input: nums = [1,3,3]
+Output: 4
+Explanation: The 6 subarrays of nums are the following:
+[1], range = largest - smallest = 1 - 1 = 0
+[3], range = 3 - 3 = 0
+[3], range = 3 - 3 = 0
+[1,3], range = 3 - 1 = 2
+[3,3], range = 3 - 3 = 0
+[1,3,3], range = 3 - 1 = 2
+So the sum of all ranges is 0 + 0 + 0 + 2 + 0 + 2 = 4.
+
+Example 3:
+
+Input: nums = [4,-2,-3,4,1]
+Output: 59
+Explanation: The sum of all subarray ranges of nums is 59.
+
+ 
+
+Constraints:
+
+    1 <= nums.length <= 1000
+    -109 <= nums[i] <= 10^9
+
+ 
+
+Follow-up: Could you find a solution with O(n) time complexity?
+
+
+
+Approach: Monotonic Stack (Contribution Technique)
+The range of a subarray is:
+\[
+\text{Range} = \text{Maximum} - \text{Minimum}
+\]
+Instead of generating every possible subarray, we calculate the contribution of each element when it acts as:
+1. The maximum element of a subarray.
+2. The minimum element of a subarray.
+Then:
+\[
+\text{Answer} = \text{Sum of Maximum Contributions} - \text{Sum of Minimum Contributions}
+\]
+We use Monotonic Stacks to find how many subarrays consider each element as their maximum or minimum.
+1. Contribution of an Element
+Suppose an element nums[i] is the maximum in some subarrays.
+
+We need to find:
+- left: Number of consecutive positions we can extend to the left before encountering a greater element.
+- right: Number of consecutive positions we can extend to the right before encountering a greater or equal element.
+The number of subarrays in which nums[i] is the maximum is:
+\[
+left \times right
+\]
+Therefore, its maximum contribution is:
+\[
+nums[i] \times left \times right
+\]
+Similarly, for minimum contribution, we find the nearest smaller and smaller-or-equal elements.
+
+Why use different strictness for equal elements?
+
+When duplicate values exist, we must assign each subarray to exactly one occurrence of its maximum or minimum.
+
+We use:
+- Maximum: Previous strictly greater, next greater or equal.
+- Minimum: Previous strictly smaller, next smaller or equal.
+This prevents duplicate counting.
+
+
+2. Java Solution
+
+import java.util.*;
+
+class Solution {
+    public long subArrayRanges(int[] nums) {
+        int n = nums.length;
+
+        long maxSum = 0;
+        long minSum = 0;
+
+        Stack<Integer> stack = new Stack<>();
+
+        // Calculate maximum contributions
+        for (int i = 0; i <= n; i++) {
+            while (!stack.isEmpty() &&
+                   (i == n || nums[stack.peek()] <= nums[i])) {
+
+                int mid = stack.pop();
+
+                int left = stack.isEmpty() ? -1 : stack.peek();
+                int right = i;
+
+                long count = (long)(mid - left) * (right - mid);
+
+                maxSum += (long) nums[mid] * count;
+            }
+
+            stack.push(i);
+        }
+
+        stack.clear();
+
+        // Calculate minimum contributions
+        for (int i = 0; i <= n; i++) {
+            while (!stack.isEmpty() &&
+                   (i == n || nums[stack.peek()] >= nums[i])) {
+
+                int mid = stack.pop();
+
+                int left = stack.isEmpty() ? -1 : stack.peek();
+                int right = i;
+
+                long count = (long)(mid - left) * (right - mid);
+
+                minSum += (long) nums[mid] * count;
+            }
+
+            stack.push(i);
+        }
+
+        return maxSum - minSum;
+    }
+}
+
+
+
+3. Dry Run
+Input:
+nums = [1, 2, 3]
+Maximum contributions:
+Element	Left choices	Right choices	Contribution
+1	1	1	1
+2	2	1	4
+3	3	1	9
+\[
+maxSum = 1+4+9=14
+\]
+Minimum contributions:
+Element	Left choices	Right choices	Contribution
+1	1	3	3
+2	1	2	4
+3	1	1	3
+\[
+minSum = 3+4+3=10
+\]
+Final answer:
+\[
+14-10=\boxed{4}
+\]
+Output: 4
+
+
+
+4. Complexity Analysis
+Operation	Complexity
+Calculate maximum contributions	\(O(n)\)
+Calculate minimum contributions	\(O(n)\)
+Stack operations	\(O(n)\)
+- Time Complexity: \(O(n)\). Every index is pushed and popped at most once in each stack traversal.
+- Space Complexity: \(O(n)\). The monotonic stack can store up to n indices.
+Key Concepts to Remember
+1. Instead of calculating every subarray, calculate each element's contribution.
+2. Use monotonic stacks to find previous and next greater/smaller elements.
+3. Number of subarrays containing an element as the selected maximum/minimum is left × right.
+4. Use long because the total contribution can exceed the integer range.
+5. Handle duplicate elements carefully using consistent strict and non-strict comparisons.
+Main takeaway: Whenever a problem asks for the sum of subarray maximums or minimums, think about the contribution technique with monotonic stacks.
