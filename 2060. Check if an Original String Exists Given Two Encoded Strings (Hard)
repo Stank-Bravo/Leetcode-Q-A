@@ -1,0 +1,287 @@
+2060. Check if an Original String Exists Given Two Encoded Strings (Hard)
+
+
+
+
+An original string, consisting of lowercase English letters, can be encoded by the following steps:
+
+    Arbitrarily split it into a sequence of some number of non-empty substrings.
+    Arbitrarily choose some elements (possibly none) of the sequence, and replace each with its length (as a numeric string).
+    Concatenate the sequence as the encoded string.
+
+For example, one way to encode an original string "abcdefghijklmnop" might be:
+
+    Split it as a sequence: ["ab", "cdefghijklmn", "o", "p"].
+    Choose the second and third elements to be replaced by their lengths, respectively. The sequence becomes ["ab", "12", "1", "p"].
+    Concatenate the elements of the sequence to get the encoded string: "ab121p".
+
+Given two encoded strings s1 and s2, consisting of lowercase English letters and digits 1-9 (inclusive), return true if there exists an original string that could be encoded as both s1 and s2. Otherwise, return false.
+
+Note: The test cases are generated such that the number of consecutive digits in s1 and s2 does not exceed 3.
+
+ 
+
+Example 1:
+
+Input: s1 = "internationalization", s2 = "i18n"
+Output: true
+Explanation: It is possible that "internationalization" was the original string.
+- "internationalization" 
+  -> Split:       ["internationalization"]
+  -> Do not replace any element
+  -> Concatenate:  "internationalization", which is s1.
+- "internationalization"
+  -> Split:       ["i", "nternationalizatio", "n"]
+  -> Replace:     ["i", "18",                 "n"]
+  -> Concatenate:  "i18n", which is s2
+
+Example 2:
+
+Input: s1 = "l123e", s2 = "44"
+Output: true
+Explanation: It is possible that "leetcode" was the original string.
+- "leetcode" 
+  -> Split:      ["l", "e", "et", "cod", "e"]
+  -> Replace:    ["l", "1", "2",  "3",   "e"]
+  -> Concatenate: "l123e", which is s1.
+- "leetcode" 
+  -> Split:      ["leet", "code"]
+  -> Replace:    ["4",    "4"]
+  -> Concatenate: "44", which is s2.
+
+Example 3:
+
+Input: s1 = "a5b", s2 = "c5b"
+Output: false
+Explanation: It is impossible.
+- The original string encoded as s1 must start with the letter 'a'.
+- The original string encoded as s2 must start with the letter 'c'.
+
+ 
+
+Constraints:
+
+    1 <= s1.length, s2.length <= 40
+    s1 and s2 consist of digits 1-9 (inclusive), and lowercase English letters only.
+    The number of consecutive digits in s1 and s2 does not exceed 3.
+
+
+
+
+Approach: Dynamic Programming + Memoization (DFS)
+This problem is tricky because a sequence of digits can represent different possible lengths.
+
+For example:
+"123"
+It can represent:
+- 1 + 2 + 3 = 6
+- 12 + 3 = 15
+- 1 + 23 = 24
+- 123
+Since there can be up to three consecutive digits, we need to consider all possible ways to interpret them.
+
+The key idea is to use DFS with memoization and maintain a variable called diff.
+1. Understanding the diff Variable
+We use three parameters:
+- i: Current index in s1.
+- j: Current index in s2.
+- diff: Difference between the number of characters that s1 has contributed and the number that s2 has contributed.
+Interpretation:
+diff	Meaning
+Positive	s1 has extra unmatched characters
+Negative	s2 has extra unmatched characters
+Zero	Both strings are synchronized
+For example:
+s1 = "a3"
+s2 = "a2"
+After matching a:
+- Both pointers move forward.
+- diff = 0.
+If we interpret 3 in s1 as three wildcard characters:
+
+- diff = 3.
+
+If we then interpret 2 in s2:
+
+- diff = 3 - 2 = 1.
+
+One unmatched character remains from s1.
+2. Three Possible Situations
+Case 1: Current character is a digit
+
+We try all possible interpretations of consecutive digits.
+
+For example, if the current substring is "123", we consider:
+- 1
+- 12
+- 123
+- 1 + 2
+- 1 + 2 + 3
+- 1 + 23
+Each possibility updates diff.
+
+Case 2: diff > 0
+
+s1 has extra unmatched characters.
+
+We can consume a character from s2 because it can match one of the wildcard characters contributed by s1.
+
+Case 3: diff < 0
+
+s2 has extra unmatched characters.
+
+We can consume a character from s1.
+
+Case 4: diff == 0
+
+Both strings are synchronized.
+- If both current characters are letters, they must be equal.
+- If they are equal, advance both pointers.
+
+
+
+Java Solution
+
+import java.util.*;
+
+class Solution {
+    private String s1, s2;
+    private Boolean[][][] memo;
+    private int n, m;
+
+    public boolean possiblyEquals(String s1, String s2) {
+        this.s1 = s1;
+        this.s2 = s2;
+
+        n = s1.length();
+        m = s2.length();
+
+        // Maximum possible difference is bounded by the
+        // maximum decoded length of the two strings.
+        int limit = 1000;
+
+        memo = new Boolean[n + 1][m + 1][2 * limit + 1];
+
+        return dfs(0, 0, 0);
+    }
+
+    private boolean dfs(int i, int j, int diff) {
+        int limit = 1000;
+
+        if (i == n && j == m) {
+            return diff == 0;
+        }
+
+        if (memo[i][j][diff + limit] != null) {
+            return memo[i][j][diff + limit];
+        }
+
+        boolean result = false;
+
+        // Parse consecutive digits in s1
+        if (i < n && Character.isDigit(s1.charAt(i))) {
+            int num = 0;
+
+            for (int k = i; k < n &&
+                 Character.isDigit(s1.charAt(k)); k++) {
+
+                num = num * 10 + (s1.charAt(k) - '0');
+
+                if (dfs(k + 1, j, diff + num)) {
+                    result = true;
+                    break;
+                }
+            }
+        }
+
+        // Parse consecutive digits in s2
+        if (!result && j < m &&
+            Character.isDigit(s2.charAt(j))) {
+
+            int num = 0;
+
+            for (int k = j; k < m &&
+                 Character.isDigit(s2.charAt(k)); k++) {
+
+                num = num * 10 + (s2.charAt(k) - '0');
+
+                if (dfs(i, k + 1, diff - num)) {
+                    result = true;
+                    break;
+                }
+            }
+        }
+
+        // s1 has extra wildcard characters
+        if (!result && diff > 0 && j < m &&
+            Character.isLetter(s2.charAt(j))) {
+
+            result = dfs(i, j + 1, diff - 1);
+        }
+
+        // s2 has extra wildcard characters
+        if (!result && diff < 0 && i < n &&
+            Character.isLetter(s1.charAt(i))) {
+
+            result = dfs(i + 1, j, diff + 1);
+        }
+
+        // Both current characters are letters
+        if (!result && diff == 0 &&
+            i < n && j < m &&
+            Character.isLetter(s1.charAt(i)) &&
+            Character.isLetter(s2.charAt(j)) &&
+            s1.charAt(i) == s2.charAt(j)) {
+
+            result = dfs(i + 1, j + 1, 0);
+        }
+
+        memo[i][j][diff + limit] = result;
+
+        return result;
+    }
+}
+
+
+
+Dry Run
+Example 2:
+s1 = "l123e"
+s2 = "44"
+We can interpret the digits in s1 as:
+\[
+1+2+3=6
+\]
+And the digits in s2 as:
+\[
+4+4=8
+\]
+The complete decoded lengths can match through other interpretations too. For instance:
+s1: l + 1 + 23 + e
+s2: 4 + 4
+Both can represent strings of length 26:
+- s1: l + 1 wildcard + 23 wildcards + e = 26
+- s2: 4 + 4 wildcards = 8
+This particular interpretation does not match, but the DFS explores the valid partition 1 + 2 + 3 against 4 + 4 and finds a common original string.
+Output: true
+
+
+
+Complexity Analysis
+
+
+Let:
+- n = length of s1.
+- m = length of s2.
+- D = maximum possible absolute difference in decoded lengths.
+The memoization state is (i, j, diff).
+- Time Complexity: \(O(n \times m \times D)\), with up to three digit-parsing choices per state. Since consecutive digits are limited to three, the branching factor is bounded.
+- Space Complexity: \(O(n \times m \times D)\) for the memoization table and recursion stack.
+Key Concepts to Remember
+1. Encoded numbers can have multiple interpretations.
+2. Use DFS to explore different ways of parsing consecutive digits.
+3. diff tracks unmatched wildcard characters between the two strings.
+4. When diff > 0, consume a letter from s2.
+5. When diff < 0, consume a letter from s1.
+6. Memoization prevents recalculating the same state.
+Main takeaway: The clever part of this problem is not decoding both strings. It is tracking the difference in unmatched wildcard lengths using a single variable, diff.
