@@ -1,0 +1,159 @@
+3545. Minimum Deletions for At Most K Distinct Characters (Easy)
+
+
+
+
+You are given a string s consisting of lowercase English letters, and an integer k.
+
+Your task is to delete some (possibly none) of the characters in the string so that the number of distinct characters in the resulting string is at most k.
+
+Return the minimum number of deletions required to achieve this.
+
+ 
+
+Example 1:
+
+Input: s = "abc", k = 2
+
+Output: 1
+
+Explanation:
+
+    s has three distinct characters: 'a', 'b' and 'c', each with a frequency of 1.
+    Since we can have at most k = 2 distinct characters, remove all occurrences of any one character from the string.
+    For example, removing all occurrences of 'c' results in at most k distinct characters. Thus, the answer is 1.
+
+Example 2:
+
+Input: s = "aabb", k = 2
+
+Output: 0
+
+Explanation:
+
+    s has two distinct characters ('a' and 'b') with frequencies of 2 and 2, respectively.
+    Since we can have at most k = 2 distinct characters, no deletions are required. Thus, the answer is 0.
+
+Example 3:
+
+Input: s = "yyyzz", k = 1
+
+Output: 2
+
+Explanation:
+
+    s has two distinct characters ('y' and 'z') with frequencies of 3 and 2, respectively.
+    Since we can have at most k = 1 distinct character, remove all occurrences of any one character from the string.
+    Removing all 'z' results in at most k distinct characters. Thus, the answer is 2.
+
+ 
+
+Constraints:
+
+    1 <= s.length <= 16
+    1 <= k <= 16
+    s consists only of lowercase English letters.
+
+
+Approach: 
+Frequency Counting + Greedy
+
+
+We need to delete the minimum number of characters so that the resulting string contains at most k distinct characters.
+
+The key observation is:
+
+To minimize deletions, we should keep the characters that occur most frequently and remove the characters that occur least frequently.
+1. Count Character Frequencies
+Create an array of size 26 to store the frequency of each lowercase English character.
+
+For example:
+s = "yyyzz"
+
+Frequency:
+y = 3
+z = 2
+2. Sort Frequencies
+Sort the frequencies in ascending order.
+[2, 3]
+3. Delete the Least Frequent Characters
+If the number of distinct characters is greater than k, we need to remove exactly:
+\[
+distinct-k
+\]
+
+characters completely.
+
+We remove the characters with the smallest frequencies because that requires the fewest deletions.
+
+
+
+Java Solution
+
+
+import java.util.*;
+
+class Solution {
+    public int minDeletion(String s, int k) {
+        int[] freq = new int[26];
+
+        // Count character frequencies
+        for (char ch : s.toCharArray()) {
+            freq[ch - 'a']++;
+        }
+
+        // Store non-zero frequencies
+        List<Integer> list = new ArrayList<>();
+
+        for (int f : freq) {
+            if (f > 0) {
+                list.add(f);
+            }
+        }
+
+        // Sort frequencies in ascending order
+        Collections.sort(list);
+
+        int deletions = 0;
+        int distinct = list.size();
+
+        // Remove the least frequent characters
+        for (int i = 0; i < distinct - k; i++) {
+            deletions += list.get(i);
+        }
+
+        return deletions;
+    }
+}
+Dry Run
+Input:
+s = "yyyzz"
+k = 1
+Step 1: Frequency counting
+Character	Frequency
+y	3
+z	2
+Step 2: Sort frequencies
+[2, 3]
+Step 3: Calculate how many characters to remove
+\[
+distinct-k=2-1=1
+\]
+We remove the character with the smallest frequency (z).
+\[
+deletions=2
+\]
+
+Output: 2
+
+
+
+Complexity Analysis
+
+
+Let n be the length of string s and d be the number of distinct characters.
+
+- Time Complexity: \(O(n+d\log d)\) — Frequency counting takes \(O(n)\), and sorting takes \(O(d\log d)\).
+
+- Space Complexity: \(O(d)\) — We store the non-zero frequencies. Since there are only 26 lowercase English letters, this is effectively \(O(1)\).
+
