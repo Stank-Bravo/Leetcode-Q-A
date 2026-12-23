@@ -1,0 +1,170 @@
+2262. Total Appeal of A String (Hard)
+
+
+
+The appeal of a string is the number of distinct characters found in the string.
+
+    For example, the appeal of "abbca" is 3 because it has 3 distinct characters: 'a', 'b', and 'c'.
+
+Given a string s, return the total appeal of all of its substrings.
+
+A substring is a contiguous sequence of characters within a string.
+
+ 
+
+Example 1:
+
+Input: s = "abbca"
+Output: 28
+Explanation: The following are the substrings of "abbca":
+- Substrings of length 1: "a", "b", "b", "c", "a" have an appeal of 1, 1, 1, 1, and 1 respectively. The sum is 5.
+- Substrings of length 2: "ab", "bb", "bc", "ca" have an appeal of 2, 1, 2, and 2 respectively. The sum is 7.
+- Substrings of length 3: "abb", "bbc", "bca" have an appeal of 2, 2, and 3 respectively. The sum is 7.
+- Substrings of length 4: "abbc", "bbca" have an appeal of 3 and 3 respectively. The sum is 6.
+- Substrings of length 5: "abbca" has an appeal of 3. The sum is 3.
+The total sum is 5 + 7 + 7 + 6 + 3 = 28.
+
+Example 2:
+
+Input: s = "code"
+Output: 20
+Explanation: The following are the substrings of "code":
+- Substrings of length 1: "c", "o", "d", "e" have an appeal of 1, 1, 1, and 1 respectively. The sum is 4.
+- Substrings of length 2: "co", "od", "de" have an appeal of 2, 2, and 2 respectively. The sum is 6.
+- Substrings of length 3: "cod", "ode" have an appeal of 3 and 3 respectively. The sum is 6.
+- Substrings of length 4: "code" has an appeal of 4. The sum is 4.
+The total sum is 4 + 6 + 6 + 4 = 20.
+
+ 
+
+Constraints:
+
+    1 <= s.length <= 10^5
+    s consists of lowercase English letters.
+
+
+
+
+
+Approach: Contribution Technique + Last Occurrence
+A brute-force approach would generate every substring and count its distinct characters. However, that would take \(O(n^2)\) or more time.
+
+Instead, we use the contribution technique to calculate the total appeal in \(O(n)\).
+
+The key observation is:
+
+We calculate how much each character contributes to the appeal of all substrings ending at the current index.
+1. Understanding the Contribution
+Consider:
+s = "abbca"
+
+
+We process the string from left to right.
+
+For every character, maintain:
+- last[c]: The previous index where character c appeared.
+- current: Sum of appeals of all substrings ending at the current index.
+- answer: Total appeal of all substrings processed so far.
+Initially, all last occurrences are -1.
+2. Contribution Formula
+Suppose the current character is at index i.
+
+If its previous occurrence was at index last[c], then the character contributes to all substrings ending at i that start after its previous occurrence.
+
+The number of such substrings is:
+\[
+i-last[c]
+\]
+
+Therefore, update the appeal of substrings ending at i:
+\[
+\boxed{current = current + (i-last[c])}
+\]
+
+Then update its last occurrence:
+\[
+last[c]=i
+\]
+
+Finally, add current to the overall answer.
+\[
+answer=answer+current
+\]
+
+
+3. Java Solution
+
+class Solution {
+    public long appealSum(String s) {
+        int[] last = new int[26];
+
+        Arrays.fill(last, -1);
+
+        long current = 0;
+        long answer = 0;
+
+        for (int i = 0; i < s.length(); i++) {
+            int index = s.charAt(i) - 'a';
+
+            current += i - last[index];
+
+            last[index] = i;
+
+            answer += current;
+        }
+
+        return answer;
+    }
+}
+
+
+
+4. Dry Run
+Input:
+s = "abbca"
+
+
+Initially:
+last = [-1, -1, -1, ..., -1]
+current = 0
+answer = 0
+
+
+Let's process each character.
+i	Character	Previous index	Contribution	Current	Answer
+0	a	-1	1	1	1
+1	b	-1	2	3	4
+2	b	1	1	4	8
+3	c	-1	4	8	16
+4	a	0	4	12	28
+Understanding the repeated character b:
+
+At index 2, the previous occurrence of b was at index 1.
+\[
+2-1=1
+\]
+
+Only the substring "b" starting at index 2 introduces a new distinct b.
+
+Substrings "bb" and "abb" already contain b, so they do not gain another distinct character from this occurrence.
+
+Final result:
+\[
+1+4+8+16+28=\boxed{28}
+\]
+
+Output: 28
+
+
+5. Complexity Analysis
+
+Let n be the length of string s.
+- Time Complexity: \(O(n)\) — We traverse the string exactly once. Each iteration performs constant-time operations.
+- Space Complexity: \(O(1)\) — We use a fixed-size array of 26 elements to store the last occurrence of each lowercase character.
+Key Concepts to Remember
+1. Avoid generating every substring when the constraints are large.
+2. Use the contribution technique to count how much each character adds.
+3. Store the previous occurrence of each character.
+4. i - last[c] gives the number of substrings ending at i that gain a new distinct character.
+5. Use long because the total appeal can exceed the integer limit.
+Main takeaway: Instead of calculating the appeal of every substring individually, calculate the total appeal of all substrings ending at each position. This reduces the solution from quadratic time to linear time.
