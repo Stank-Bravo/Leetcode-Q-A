@@ -1,0 +1,135 @@
+3842. Toggle Light Bulbs (Easy)
+
+
+
+You are given an array bulbs of integers between 1 and 100.
+
+There are 100 light bulbs numbered from 1 to 100. All of them are switched off initially.
+
+For each element bulbs[i] in the array bulbs:
+
+    If the bulbs[i]th light bulb is currently off, switch it on.
+    Otherwise, switch it off.
+
+Return the list of integers denoting the light bulbs that are on in the end, sorted in ascending order. If no bulb is on, return an empty list.
+
+ 
+
+Example 1:
+
+Input: bulbs = [10,30,20,10]
+
+Output: [20,30]
+
+Explanation:
+
+    The bulbs[0] = 10th light bulb is currently off. We switch it on.
+    The bulbs[1] = 30th light bulb is currently off. We switch it on.
+    The bulbs[2] = 20th light bulb is currently off. We switch it on.
+    The bulbs[3] = 10th light bulb is currently on. We switch it off.
+    In the end, the 20th and the 30th light bulbs are on.
+
+Example 2:
+
+Input: bulbs = [100,100]
+
+Output: []
+
+Explanation:
+
+    The bulbs[0] = 100th light bulb is currently off. We switch it on.
+    The bulbs[1] = 100th light bulb is currently on. We switch it off.
+    In the end, no light bulb is on.
+
+ 
+
+Constraints:
+
+    1 <= bulbs.length <= 100
+    1 <= bulbs[i] <= 100
+
+
+
+
+Approach: 
+Boolean Array (Toggle Tracking)
+All 100 bulbs are initially OFF.
+
+For every number in bulbs:
+- If the bulb is OFF, turn it ON.
+- If the bulb is ON, turn it OFF.
+We can use a boolean array to track the state of each bulb.
+1. Track Bulb States
+Create a boolean array of size 101 because bulb numbering starts from 1 and goes up to 100.
+boolean[] on = new boolean[101];
+Initially, every value is false, meaning all bulbs are OFF.
+
+For every bulb number:
+on[b] = !on[b];
+This toggles its state.
+2. Generate the Sorted Result
+After processing all elements, traverse the boolean array from 1 to 100.
+- If on[i] is true, add i to the result.
+- Since we traverse in ascending order, the result is automatically sorted.
+
+
+
+Java Solution
+
+import java.util.*;
+
+class Solution {
+    public List<Integer> toggleLightBulbs(List<Integer> bulbs) {
+        boolean[] on = new boolean[101];
+
+        // Toggle the corresponding bulb
+        for (int b : bulbs) {
+            on[b] = !on[b];
+        }
+
+        // Collect bulbs that are ON
+        List<Integer> result = new ArrayList<>();
+
+        for (int i = 1; i <= 100; i++) {
+            if (on[i]) {
+                result.add(i);
+            }
+        }
+
+        return result;
+    }
+}
+
+
+
+Dry Run
+
+Input:
+bulbs = [10, 30, 20, 10]
+Operation	Bulb	State
+1	10	ON
+2	30	ON
+3	20	ON
+4	10	OFF
+Final states:
+10 → OFF
+20 → ON
+30 → ON
+Output:
+[20, 30]
+Output: [20, 30]
+
+Complexity Analysis
+
+Let n be the length of bulbs.
+
+- Time Complexity: \(O(n+100)=O(n)\), since we process the input and scan 100 bulbs.
+
+- Space Complexity: \(O(100)=O(1)\), since the boolean array has a fixed size.
+
+Key Concepts to Remember
+1. Use a boolean array to track ON/OFF states.
+2. on[b] = !on[b] toggles a bulb.
+3. Traverse from 1 to 100 to automatically obtain sorted output.
+4. Repeated occurrences cancel each other when they occur an even number of times.
+Main takeaway: Whenever an element needs to toggle between two states, a boolean array and the NOT operator (!) provide a simple solution.
